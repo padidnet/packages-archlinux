@@ -8,7 +8,7 @@ url="https://github.com/padidnet/toloo"
 license=('MIT')
 depends=(
   'fontconfig'
-  'gcc-libs'
+  'libgcc'
   'libglvnd'
   'libxcb'
   'libxkbcommon'
