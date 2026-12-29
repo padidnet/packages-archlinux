@@ -71,7 +71,7 @@ if (( ${#published_packages[@]} == 0 )); then
 fi
 
 repo_db="$site_dir/$arch/$repo_name.db.tar.gz"
-repo-add --noconfirm --sign --key "$fingerprint" "$repo_db" "${published_packages[@]}"
+repo-add --sign --key "$fingerprint" "$repo_db" "${published_packages[@]}"
 
 for extension in db files; do
   rm -f -- "$site_dir/$arch/$repo_name.$extension" "$site_dir/$arch/$repo_name.$extension.sig"
