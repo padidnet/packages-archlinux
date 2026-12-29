@@ -47,7 +47,7 @@ sudo pacman -Syu toloo-bin
 
 | Package | Source | Version |
 | --- | --- | --- |
-| `toloo-bin` | [`padidnet/toloo` releases](https://github.com/padidnet/toloo/releases) | `0.1.0-1` |
+| `toloo-bin` | [`padidnet/toloo` releases](https://github.com/padidnet/toloo/releases) | Latest `v*` release tag |
 
 ## Repository layout
 
@@ -91,6 +91,12 @@ For a binary package, pin the upstream release URL, `pkgver`, and `sha256sums` i
 ### Update a package
 
 Update `pkgver` and `sha256sums` in the package's `PKGBUILD`, then commit to `main` or run the `Publish package repository` workflow manually. Every build starts from a clean `site/` directory and republishes the complete repository.
+
+### Toloo release automation
+
+Push a `v*` tag in [`padidnet/toloo`](https://github.com/padidnet/toloo). After the release workflow publishes the release assets, its `sync-arch-package` job uses a write-enabled deploy key to check out this repository, runs `scripts/update-toloo.sh <tag>` to update `toloo-bin`'s `pkgver`, `pkgrel`, and `sha256sums`, commits the change as `padidadmin`, and pushes it to `main`. That push triggers this repository's publish workflow, which builds, signs, deploys, and verifies the updated package.
+
+The Toloo update workflow can also be tested manually from the Actions tab (`Update Arch package`) with a release tag such as `v0.1.0`.
 
 ### Distro-specific repositories
 
