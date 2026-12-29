@@ -25,8 +25,25 @@ asset_name="toloo-${tag}-linux-x86_64.tar.gz"
 asset_url="https://github.com/padidnet/toloo/releases/download/${tag}/${asset_name}"
 license_url="https://raw.githubusercontent.com/padidnet/toloo/${tag}/LICENSE"
 
-curl -fsSL --retry 5 --retry-delay 3 "$asset_url" -o "$tmp_dir/$asset_name"
-curl -fsSL --retry 5 --retry-delay 3 "$license_url" -o "$tmp_dir/LICENSE"
+fetch() {
+  local url="$1"
+  local output="$2"
+  local attempt
+  for attempt in $(seq 1 20); do
+    if curl -fsSL --connect-timeout 15 --max-time 300 "$url" -o "$output"; then
+      return 0
+    fi
+    if (( attempt < 20 )); then
+      echo "Download failed for $url (attempt $attempt/20); retrying in 3s..." >&2
+      sleep 3
+    fi
+  done
+  echo "error: failed to download $url" >&2
+  return 1
+}
+
+fetch "$asset_url" "$tmp_dir/$asset_name"
+fetch "$license_url" "$tmp_dir/LICENSE"
 
 asset_sha="$(sha256sum "$tmp_dir/$asset_name" | awk '{print $1}')"
 license_sha="$(sha256sum "$tmp_dir/LICENSE" | awk '{print $1}')"

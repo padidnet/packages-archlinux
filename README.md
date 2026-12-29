@@ -94,7 +94,7 @@ Update `pkgver` and `sha256sums` in the package's `PKGBUILD`, then commit to `ma
 
 ### Toloo release automation
 
-Push a `v*` tag in [`padidnet/toloo`](https://github.com/padidnet/toloo). After the release workflow publishes the release assets, its `sync-arch-package` job uses a write-enabled deploy key to check out this repository, runs `scripts/update-toloo.sh <tag>` to update `toloo-bin`'s `pkgver`, `pkgrel`, and `sha256sums`, commits the change as `padidadmin`, and pushes it to `main`. That push triggers this repository's publish workflow, which builds, signs, deploys, and verifies the updated package.
+Push a `v*` tag in [`padidnet/toloo`](https://github.com/padidnet/toloo). As soon as the Linux release asset is published, its `sync-arch-package` job uses a write-enabled deploy key to check out this repository, runs `scripts/update-toloo.sh <tag>` to update `toloo-bin`'s `pkgver`, `pkgrel`, and `sha256sums`, commits the change as `padidadmin`, and pushes it to `main`. That push triggers this repository's publish workflow, which builds, signs, deploys, and verifies the updated package. macOS and Windows release builds run in parallel and do not block the Arch package update; their assets are attached to the same GitHub release when they succeed.
 
 The Toloo update workflow can also be tested manually from the Actions tab (`Update Arch package`) with a release tag such as `v0.1.0`.
 
