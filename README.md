@@ -29,7 +29,7 @@ SigLevel = Required
 Server = https://padidnet.github.io/packages-archlinux/$arch
 ```
 
-The script is idempotent. If an uncommented, active `[padidnet]` section with a `Server` or `Include` entry already exists, it leaves `/etc/pacman.conf` untouched. Commented-out `#[padidnet]` examples do not count as active, so the script still adds the repository block when only a commented example is present. If an active `[padidnet]` section exists without an active server entry, the script exits with an error instead of creating a duplicate section.
+The script is idempotent. If an uncommented, active `[padidnet]` section already exists, it leaves `/etc/pacman.conf` untouched (and prints a warning if that section has no active `Server` or `Include` entry). Commented-out `#[padidnet]` examples do not count as active, so the script still adds the repository block when only a commented example is present.
 
 You can inspect the script before running it:
 

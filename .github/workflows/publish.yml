@@ -192,8 +192,9 @@ jobs:
 
           bash /tmp/add-repo.sh
           before="$(sha256sum /etc/pacman.conf)"
-          bash /tmp/add-repo.sh
+          bash /tmp/add-repo.sh >/tmp/add-repo-rerun.log
           after="$(sha256sum /etc/pacman.conf)"
+          grep -Fq 'already enabled' /tmp/add-repo-rerun.log
           test "$before" = "$after"
           test "$(grep -c '^\[padidnet\]$' /etc/pacman.conf)" -eq 1
           grep -Fxq 'SigLevel = Required' /etc/pacman.conf

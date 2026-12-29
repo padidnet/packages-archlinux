@@ -54,15 +54,16 @@ PACMAN_CONF="$conf" bash "$script" >/dev/null
 after="$(sha256sum "$conf")"
 [[ "$before" == "$after" ]] || fail "active Include section was modified"
 
-# Active section without a server: fail without modifying the file.
+# Active section without a server: ignored with a warning, not modified.
 conf="$tmp/incomplete.conf"
 printf '[options]\nColor\n\n[padidnet]\n#Server = https://example.invalid/$arch\n\n[community]\n' > "$conf"
 before="$(sha256sum "$conf")"
-if PACMAN_CONF="$conf" bash "$script" >/dev/null 2>&1; then
-  fail "incomplete active section should fail"
+if ! PACMAN_CONF="$conf" bash "$script" >/dev/null 2>"$tmp/incomplete.err"; then
+  fail "incomplete active section should still be ignored"
 fi
 after="$(sha256sum "$conf")"
 [[ "$before" == "$after" ]] || fail "incomplete section was modified"
+grep -Fq 'warning: that section has no active Server or Include entry.' "$tmp/incomplete.err" || fail "warning missing for incomplete section"
 
 # Missing trailing newline: appends cleanly.
 conf="$tmp/no-newline.conf"

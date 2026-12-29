@@ -45,10 +45,8 @@ status="$(
       }
     }
     END {
-      if (saw_repo && has_server) {
-        print "active"
-      } else if (saw_repo) {
-        print "incomplete"
+      if (saw_repo) {
+        print (has_server ? "active" : "incomplete")
       } else {
         print "missing"
       }
@@ -62,9 +60,9 @@ case "$status" in
     exit 0
     ;;
   incomplete)
-    echo "error: $PACMAN_CONF already has an active [$REPO_NAME] section without an active Server or Include entry." >&2
-    echo "Fix or remove that section before running this script again." >&2
-    exit 1
+    echo "Paddi.net repository section [$REPO_NAME] already exists in $PACMAN_CONF; leaving it unchanged."
+    echo "warning: that section has no active Server or Include entry." >&2
+    exit 0
     ;;
 esac
 
