@@ -1,0 +1,12 @@
+/site
+/target
+/dist
+packages/*/src
+packages/*/pkg
+packages/*/*.pkg.tar.zst
+packages/*/*.pkg.tar.zst.sig
+packages/*/*.pkg.tar.xz
+packages/*/*.pkg.tar.xz.sig
+*.swp
+*.swo
+.DS_Store

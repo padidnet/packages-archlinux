@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paddi.net Arch Linux packages</title>
+    <style>
+      :root {
+        color-scheme: dark light;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 52rem;
+        padding: 3rem 1.25rem;
+        line-height: 1.6;
+      }
+      h1 { margin-bottom: 0.25rem; }
+      code, pre {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      pre {
+        overflow-x: auto;
+        padding: 1rem;
+        border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+        border-radius: 0.5rem;
+      }
+      a { color: inherit; }
+      .muted { opacity: 0.72; }
+    </style>
+  </head>
+  <body>
+    <h1>Paddi.net Arch Linux packages</h1>
+    <p class="muted">Signed pacman repository hosted on GitHub Pages.</p>
+
+    <h2>Add repository</h2>
+    <pre><code>curl -fsSL https://padidnet.github.io/packages-archlinux/padidnet.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key @@FINGERPRINT@@
+curl -fsSL https://padidnet.github.io/packages-archlinux/add-repo.sh | sudo bash</code></pre>
+
+    <h2>Install a package</h2>
+    <pre><code>sudo pacman -Syu toloo-bin</code></pre>
+
+    <p class="muted">
+      Signing key fingerprint:
+      <a href="fingerprint.txt"><code>@@FINGERPRINT@@</code></a><br />
+      Files: <a href="padidnet.asc">padidnet.asc</a> ·
+      <a href="add-repo.sh">add-repo.sh</a> ·
+      <a href="x86_64/padidnet.db">x86_64/padidnet.db</a> ·
+      <a href="https://github.com/padidnet/packages-archlinux">source repository</a>
+    </p>
+  </body>
+</html>

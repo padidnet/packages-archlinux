@@ -1,0 +1,37 @@
+# Maintainer: Paddi.net Packages <packages@padid.net>
+pkgname=toloo-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Toloo — a blazing-fast, text-first chat client"
+arch=('x86_64')
+url="https://github.com/padidnet/toloo"
+license=('MIT')
+depends=(
+  'fontconfig'
+  'gcc-libs'
+  'libglvnd'
+  'libxcb'
+  'libxkbcommon'
+  'libxkbcommon-x11'
+  'vulkan-icd-loader'
+  'wayland'
+)
+provides=('toloo')
+conflicts=('toloo')
+options=('!strip' '!debug')
+source=(
+  "https://github.com/padidnet/toloo/releases/download/v${pkgver}/toloo-v${pkgver}-linux-x86_64.tar.gz"
+  "https://raw.githubusercontent.com/padidnet/toloo/v${pkgver}/LICENSE"
+  'toloo.desktop'
+)
+sha256sums=(
+  'b25a1932447503e085d88e293998c47e96770a22d8fe7891529681d3fac350f2'
+  'b272a43e815ed10d52865c24f6d57afcf11af50b6e51078c5ac8385fc4c3f82e'
+  'a11fe11295e435d6e3dea47565bea25d8b05e73a549d661148668bd010732c17'
+)
+
+package() {
+  install -Dm755 "$srcdir/toloo" "$pkgdir/usr/bin/toloo"
+  install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$srcdir/toloo.desktop" "$pkgdir/usr/share/applications/toloo.desktop"
+}

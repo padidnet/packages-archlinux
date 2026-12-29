@@ -1,0 +1,214 @@
+name: Publish package repository
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  KEY_FINGERPRINT: AD498A4ABC52213509261D7B92BEAFCA822B21ED
+  PAGES_URL: https://padidnet.github.io/packages-archlinux
+
+jobs:
+  script-tests:
+    name: Test repository setup script
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run add-repo.sh tests
+        run: bash tests/test-add-repo.sh
+
+  build:
+    name: Build signed Arch repository
+    needs: script-tests
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 45
+
+    steps:
+      - name: Install build prerequisites
+        run: pacman -Syu --noconfirm --needed git curl gnupg zstd util-linux
+
+      - uses: actions/checkout@v4
+
+      - name: Configure builder and signing key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          expected_key="$(tr -d '[:space:]' < key/fingerprint.txt)"
+          if [ "$expected_key" != "$KEY_FINGERPRINT" ]; then
+            echo "error: key/fingerprint.txt ($expected_key) does not match workflow KEY_FINGERPRINT ($KEY_FINGERPRINT)" >&2
+            exit 1
+          fi
+          if [ -z "${GPG_PRIVATE_KEY:-}" ]; then
+            echo "error: GPG_PRIVATE_KEY repository secret is not configured" >&2
+            exit 1
+          fi
+
+          id builder >/dev/null 2>&1 || useradd --create-home --shell /bin/bash builder
+          install -d -m 700 -o builder -g builder /home/builder/.gnupg
+
+          key_file="$(mktemp)"
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$GPG_PRIVATE_KEY" > "$key_file"
+          chown builder:builder "$key_file"
+          chmod 600 "$key_file"
+
+          runuser -u builder -- env -u XDG_RUNTIME_DIR \
+            HOME=/home/builder \
+            GNUPGHOME=/home/builder/.gnupg \
+            gpg --batch --import "$key_file"
+          rm -f "$key_file"
+          trap - EXIT
+
+          actual_key="$(runuser -u builder -- env -u XDG_RUNTIME_DIR \
+            HOME=/home/builder \
+            GNUPGHOME=/home/builder/.gnupg \
+            gpg --batch --with-colons --list-secret-keys \
+            | awk -F: '$1 == "fpr" { print $10; exit }')"
+          if [ "$actual_key" != "$expected_key" ]; then
+            echo "error: signing key mismatch: expected $expected_key, got ${actual_key:-none}" >&2
+            exit 1
+          fi
+
+          cat > /tmp/makepkg.conf <<EOF
+          GPGKEY="$expected_key"
+          PACKAGER="Paddi.net Packages <packages@padid.net>"
+          EOF
+          install -m 600 -o builder -g builder /tmp/makepkg.conf /home/builder/.makepkg.conf
+          rm -f /tmp/makepkg.conf
+
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          echo "Configured Arch package builder for key $expected_key"
+
+      - name: Build signed packages and repository database
+        env:
+          GPG_FINGERPRINT: ${{ env.KEY_FINGERPRINT }}
+          BUILD_COMMIT: ${{ github.sha }}
+          BUILD_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          runuser -u builder -- env -u XDG_RUNTIME_DIR \
+            HOME=/home/builder \
+            GNUPGHOME=/home/builder/.gnupg \
+            GPG_FINGERPRINT="$GPG_FINGERPRINT" \
+            BUILD_COMMIT="$BUILD_COMMIT" \
+            BUILD_RUN_ID="$BUILD_RUN_ID" \
+            bash scripts/build-repo.sh
+
+      - name: Upload Pages site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-site
+          path: site
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Download built site
+        uses: actions/download-artifact@v4
+        with:
+          name: pages-site
+          path: site
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  verify:
+    name: Verify published repository
+    needs: deploy
+    runs-on: ubuntu-24.04
+    container: archlinux:base
+    timeout-minutes: 30
+
+    steps:
+      - name: Prepare Arch container
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm --needed curl
+
+      - name: Wait for Pages deployment
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            if curl -fsSL "$PAGES_URL/build.json?run=$RUN_ID&attempt=$attempt" -o /tmp/build.json \
+              && grep -Fq "\"commit\":\"$EXPECTED_COMMIT\"" /tmp/build.json; then
+              echo "Pages is serving commit $EXPECTED_COMMIT"
+              exit 0
+            fi
+            echo "Waiting for Pages deployment (attempt $attempt/60)..."
+            sleep 5
+          done
+          echo "error: timed out waiting for Pages deployment" >&2
+          cat /tmp/build.json >&2 || true
+          exit 1
+
+      - name: Add signing key and repository configuration
+        run: |
+          set -euo pipefail
+          curl -fsSL "$PAGES_URL/padidnet.asc" | pacman-key --add -
+          pacman-key --lsign-key "$KEY_FINGERPRINT"
+          pacman-key --finger "$KEY_FINGERPRINT" | tee /tmp/fingerprint.txt
+          grep -Fq "Paddi.net Packages" /tmp/fingerprint.txt
+
+          curl -fsSL "$PAGES_URL/add-repo.sh" -o /tmp/add-repo.sh
+          grep -Fq 'https://padidnet.github.io/packages-archlinux/$arch' /tmp/add-repo.sh
+
+          bash /tmp/add-repo.sh
+          before="$(sha256sum /etc/pacman.conf)"
+          bash /tmp/add-repo.sh
+          after="$(sha256sum /etc/pacman.conf)"
+          test "$before" = "$after"
+          test "$(grep -c '^\[padidnet\]$' /etc/pacman.conf)" -eq 1
+          grep -Fxq 'SigLevel = Required' /etc/pacman.conf
+          grep -Fxq 'Server = https://padidnet.github.io/packages-archlinux/$arch' /etc/pacman.conf
+
+      - name: Install toloo-bin from published repository
+        run: |
+          set -euo pipefail
+          pacman -Syu --noconfirm toloo-bin
+          pacman -Sl padidnet
+          pacman -Q toloo-bin
+          pacman -Qkk toloo-bin
+          test -x /usr/bin/toloo
+          if ldd /usr/bin/toloo | grep -q 'not found'; then
+            ldd /usr/bin/toloo >&2
+            exit 1
+          fi
+          test -f /usr/share/applications/toloo.desktop
+          test -f /usr/share/licenses/toloo-bin/LICENSE

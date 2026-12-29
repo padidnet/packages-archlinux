@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Toloo
+GenericName=Chat Client
+Comment=Blazing-fast, text-first chat client
+Exec=toloo
+Terminal=false
+Categories=Network;InstantMessaging;
+Keywords=chat;messaging;instant messaging;
+StartupNotify=true
