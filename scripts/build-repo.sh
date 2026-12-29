@@ -42,7 +42,7 @@ for package_dir in "${package_dirs[@]}"; do
   pushd "$package_dir" >/dev/null
 
   rm -f -- ./*.pkg.tar.zst ./*.pkg.tar.zst.sig ./*.pkg.tar.xz ./*.pkg.tar.xz.sig
-  makepkg --cleanbuild --clean --force --noconfirm --sign --key "$fingerprint"
+  makepkg --cleanbuild --clean --force --noconfirm --syncdeps --sign --key "$fingerprint"
 
   mapfile -t built_packages < <(find . -maxdepth 1 -type f -name '*.pkg.tar.*' ! -name '*.sig' -printf '%f\n' | sort)
   if (( ${#built_packages[@]} == 0 )); then
