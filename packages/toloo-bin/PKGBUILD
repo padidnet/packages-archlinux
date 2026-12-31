@@ -1,6 +1,6 @@
 # Maintainer: Paddi.net Packages <packages@padid.net>
 pkgname=toloo-bin
-pkgver=0.4.1
+pkgver=0.4.2
 pkgrel=1
 pkgdesc="Toloo — a blazing-fast, text-first chat client"
 arch=('x86_64')
@@ -25,7 +25,7 @@ source=(
   'toloo.desktop'
 )
 sha256sums=(
-  '0df90c945db30f349127d838e4e4aa97040d78903a982ff0d0dcfd967d3066f9'
+  '315d60060235fcb26e0fd2239e4ebd74547cca769a97445710bcd12f8fd2f2da'
   'b272a43e815ed10d52865c24f6d57afcf11af50b6e51078c5ac8385fc4c3f82e'
   'a11fe11295e435d6e3dea47565bea25d8b05e73a549d661148668bd010732c17'
 )
